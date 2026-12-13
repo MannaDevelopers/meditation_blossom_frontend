@@ -31,10 +31,10 @@ import PassageBlock from '../components/PassageBlock';
 import ReferenceTabs from '../components/ReferenceTabs';
 import SelectableText from '../components/SelectableText';
 import { useScripturePassages } from '../hooks/useScripturePassages';
-import { buildBulletinNoteUrl } from '../utils/bulletinNote';
 import { buildFullCopyText, buildPassageCopyText } from '../utils/copyText';
 import { sermonNoteIdentity } from '../utils/meditationNoteIdentity';
 import { useAppTheme } from '../hooks/useAppTheme';
+import { useBulletinNoteUrl } from '../hooks/useBulletinNoteUrl';
 import { ThemeColors } from '../theme/colors';
 
 const SUNDAY_SERMON_YOUTUBE_URL = encodeURI('https://www.youtube.com/@만나');
@@ -113,10 +113,10 @@ const HomeScreen = () => {
     );
   };
 
-  // 주보 말씀노트([#348]): 이번 주 주보 게시글(source_id)을 외부 브라우저로 연다.
-  // source_id가 없으면 버튼을 반투명하게 두고, 누르면 안내 토스트만 띄운다 — 비활성 버튼이
+  // 주보 말씀노트([#348]): source_id(주보 예배안내 글)와 같은 주의 말씀노트 글을 외부 브라우저로 연다.
+  // 말씀노트 글을 아직 못 찾았으면 주보 글로 대신 연다. source_id가 없으면 버튼을 반투명하게 두고, 누르면 안내 토스트만 띄운다 — 비활성 버튼이
   // 터치를 무시하면 부모 카드(유튜브)로 넘어가 엉뚱한 화면이 열리기 때문이다.
-  const bulletinNoteUrl = buildBulletinNoteUrl(sermon?.source_id);
+  const bulletinNoteUrl = useBulletinNoteUrl(sermon?.source_id);
   const openBulletinNote = () => {
     if (!bulletinNoteUrl) {
       showToast('이번 주 주보 말씀노트가 아직 없어요');

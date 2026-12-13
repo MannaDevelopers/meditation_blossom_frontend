@@ -1,9 +1,10 @@
 import React from 'react';
 import { Linking } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import HomeScreen from '../src/screens/HomeScreen';
 import { Sermon } from '../src/types/Sermon';
 import { logAnalytics } from '../src/utils/analytics';
+import { resolveBulletinNoteUrl } from '../src/services/bulletinNoteService';
 
 const mockSermon: { current: Partial<Sermon> } = { current: {} };
 
@@ -30,6 +31,9 @@ jest.mock('../src/components/SvgIcon', () => {
   const { View } = require('react-native');
   return jest.fn().mockImplementation(() => <View />);
 });
+jest.mock('../src/services/bulletinNoteService', () => ({
+  resolveBulletinNoteUrl: jest.fn(),
+}));
 jest.mock('../src/utils/analytics', () => ({
   logAnalytics: {
     youtubeClick: jest.fn(),
@@ -56,16 +60,33 @@ describe('HomeScreen 주보 말씀노트 버튼 ([#348])', () => {
     openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
   });
 
-  it('source_id가 있으면 주보 게시글을 열고 유튜브는 열지 않는다', () => {
-    mockSermon.current = { ...baseSermon, source_id: '236637' };
+  it('같은 주 말씀노트 글을 찾으면 그 글을 열고 유튜브는 열지 않는다', async () => {
+    (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue('https://manna.or.kr/?p=236637');
+    mockSermon.current = { ...baseSermon, source_id: '236634' };
     const { getByLabelText } = render(<HomeScreen />);
+    // 말씀노트 조회 Promise가 끝나 state에 반영될 때까지 기다린다.
+    await act(async () => {
+      await Promise.resolve();
+    });
 
+    expect(resolveBulletinNoteUrl).toHaveBeenCalledWith('236634');
     fireEvent.press(getByLabelText('주보 말씀노트 열기'));
 
     expect(openURL).toHaveBeenCalledTimes(1);
     expect(openURL).toHaveBeenCalledWith('https://manna.or.kr/?p=236637');
     expect(logAnalytics.bulletinNoteClick).toHaveBeenCalledWith('home');
     expect(logAnalytics.youtubeClick).not.toHaveBeenCalled();
+  });
+
+  it('말씀노트 글을 못 찾으면 주보 글(source_id)로 대신 연다', async () => {
+    (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue(null);
+    mockSermon.current = { ...baseSermon, source_id: '236634' };
+    const { getByLabelText } = render(<HomeScreen />);
+
+    await waitFor(() => expect(resolveBulletinNoteUrl).toHaveBeenCalled());
+    fireEvent.press(getByLabelText('주보 말씀노트 열기'));
+
+    expect(openURL).toHaveBeenCalledWith('https://manna.or.kr/?p=236634');
   });
 
   it('source_id가 없으면 링크를 열지 않고 안내 토스트를 띄운다', () => {
