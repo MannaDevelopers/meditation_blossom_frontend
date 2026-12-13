@@ -26,6 +26,7 @@ struct Sermon: Codable {
     let worshipType: String?
     let week: String? // ISO 8601 week_number(예: "2026-W37")
     let bibleReferences: String? // Firestore bible_references 배열의 JSON 문자열([#173])
+    let sourceId: String? // 원본 주보 게시글 ID(manna.or.kr `?p=` 값). 주보 말씀노트 바로가기용([#348])
 
     enum CodingKeys: String, CodingKey {
         case id, title, content, date, category
@@ -36,10 +37,11 @@ struct Sermon: Codable {
         case worshipType = "worship_type"
         case week
         case bibleReferences = "bible_references"
+        case sourceId = "source_id"
     }
 
     // 기본 초기화 (PushNotificationService에서 사용)
-    init(id: String, title: String, content: String, date: String, category: String?, dayOfWeek: String?, createdAt: FirestoreTimeStamp?, updatedAt: FirestoreTimeStamp?, videoUrl: String? = nil, worshipType: String? = nil, week: String? = nil, bibleReferences: String? = nil) {
+    init(id: String, title: String, content: String, date: String, category: String?, dayOfWeek: String?, createdAt: FirestoreTimeStamp?, updatedAt: FirestoreTimeStamp?, videoUrl: String? = nil, worshipType: String? = nil, week: String? = nil, bibleReferences: String? = nil, sourceId: String? = nil) {
         self.id = id
         self.title = title
         self.content = content
@@ -52,6 +54,7 @@ struct Sermon: Codable {
         self.worshipType = worshipType
         self.week = week
         self.bibleReferences = bibleReferences
+        self.sourceId = sourceId
     }
 
     // ISO 문자열을 Firestore 타임스탬프로 변환하는 커스텀 디코딩
@@ -68,6 +71,7 @@ struct Sermon: Codable {
         worshipType = try container.decodeIfPresent(String.self, forKey: .worshipType)
         week = try container.decodeIfPresent(String.self, forKey: .week)
         bibleReferences = try container.decodeIfPresent(String.self, forKey: .bibleReferences)
+        sourceId = try container.decodeIfPresent(String.self, forKey: .sourceId)
 
         // createdAt 처리: ISO 문자열 또는 Firestore 타임스탬프
         if let createdAtString = try? container.decode(String.self, forKey: .createdAt) {

@@ -44,6 +44,8 @@ export interface Sermon {
    * 모양을 맞춰 저장·복원이 그대로 통과하게 하기 위해서다.
    */
   bible_references?: string;
+  /** 원본 주보 게시글 ID(manna.or.kr `?p=` 값). 주보 말씀노트 바로가기에 쓴다([#348]). */
+  source_id?: string;
   created_at: FirestoreTimestamp;
   updated_at: FirestoreTimestamp;
 }
@@ -163,6 +165,7 @@ export function fcmDataToSermon(raw: SermonRaw): Sermon {
     worship_type: raw.worship_type,
     week: raw.week,
     bible_references: raw.bible_references,
+    source_id: raw.source_id,
     created_at: resolveTimestamp(raw.created_at, raw.createdAt),
     updated_at: resolveTimestamp(raw.updated_at, raw.updatedAt),
   };
@@ -206,6 +209,8 @@ export const firestoreDocToSermon = async (
     // 화면이 참조별 칩을 그리려면 원본 참조가 필요하다([#173]).
     // FCM 경로(SermonRaw)와 모양을 맞춰 문자열로 보존한다.
     bible_references: bibleRefs ? JSON.stringify(bibleRefs) : undefined,
+    // Firestore가 숫자로 저장했을 가능성까지 고려해 문자열로 맞춘다.
+    source_id: firestoreData.source_id != null ? String(firestoreData.source_id) : undefined,
     created_at: firestoreData.created_at || { seconds: 0, nanoseconds: 0 },
     updated_at: firestoreData.updated_at || { seconds: 0, nanoseconds: 0 },
   };

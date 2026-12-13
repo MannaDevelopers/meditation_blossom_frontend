@@ -224,6 +224,15 @@ describe('fcmDataToSermon', () => {
     expect(result.day_of_week).toBe('');
     expect(JSON.parse(JSON.stringify(result))).toHaveProperty('day_of_week', '');
   });
+
+  it('keeps source_id so AsyncStorage round-trip preserves it ([#348] 주보 말씀노트)', () => {
+    const raw: SermonRaw = {
+      id: '1', title: 'T', content: 'C', date: '2026-12-13', source_id: '236637',
+    };
+    const result = fcmDataToSermon(raw);
+    expect(result.source_id).toBe('236637');
+    expect(fcmDataToSermon(JSON.parse(JSON.stringify(result))).source_id).toBe('236637');
+  });
 });
 
 import { Platform } from 'react-native';
@@ -305,5 +314,14 @@ describe('firestoreDocToSermon (async)', () => {
     const result = await firestoreDocToSermon(doc);
     expect(result.worship_type).toBe('SUN_1150');
     expect(result.week).toBe('2026-W37');
+  });
+
+  it('includes source_id from Firestore doc as string ([#348])', async () => {
+    const result = await firestoreDocToSermon(makeDoc({ title: 'T', date: '2026-12-13', source_id: '236637' }));
+    expect(result.source_id).toBe('236637');
+    const numeric = await firestoreDocToSermon(makeDoc({ title: 'T', date: '2026-12-13', source_id: 236637 }));
+    expect(numeric.source_id).toBe('236637');
+    const missing = await firestoreDocToSermon(makeDoc({ title: 'T', date: '2026-12-13' }));
+    expect(missing.source_id).toBeUndefined();
   });
 });

@@ -514,7 +514,7 @@ const SettingsScreen = ({ navigation }: Props) => {
 
             <TouchableOpacity style={styles.optionItem} onPress={() => setWidgetOption(true)}>
               <View style={styles.optionCard}>
-                <SvgIcon name="YoutubeButton" size={30} />
+                <SvgIcon name="YoutubeButton" width={26} height={20} />
               </View>
               <Text style={[styles.optionLabel, youtubeLinkEnabled && styles.optionLabelActive]}>
                 유튜브 링크
