@@ -21,6 +21,10 @@ export const logAnalytics = {
   youtubeClick: (screen: 'home' | 'daily_manna') =>
     logEvent('youtube_click', { screen }),
 
+  // 주보 말씀노트 버튼 클릭([#348])
+  bulletinNoteClick: (screen: 'home') =>
+    logEvent('bulletin_note_click', { screen }),
+
   // 본문 끝까지 스크롤 (세션당 1회)
   scrollComplete: (screen: 'home' | 'daily_manna') =>
     logEvent('scroll_complete', { screen }),

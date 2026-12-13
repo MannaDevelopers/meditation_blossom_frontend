@@ -34,9 +34,13 @@ import { useScripturePassages } from '../hooks/useScripturePassages';
 import { buildFullCopyText, buildPassageCopyText } from '../utils/copyText';
 import { sermonNoteIdentity } from '../utils/meditationNoteIdentity';
 import { useAppTheme } from '../hooks/useAppTheme';
+import { useBulletinNoteUrl } from '../hooks/useBulletinNoteUrl';
 import { ThemeColors } from '../theme/colors';
 
 const SUNDAY_SERMON_YOUTUBE_URL = encodeURI('https://www.youtube.com/@만나');
+// 날짜 카드 오른쪽 버튼(주보 말씀노트·유튜브) 크기 — 두 버튼을 같은 크기로 맞춘다([#348]).
+const CARD_BUTTON_WIDTH = 44;
+const CARD_BUTTON_HEIGHT = 34;
 
 const HomeScreen = () => {
   const { colors } = useAppTheme();
@@ -109,6 +113,21 @@ const HomeScreen = () => {
     );
   };
 
+  // 주보 말씀노트([#348]): source_id(주보 예배안내 글)와 같은 주의 말씀노트 글을 외부 브라우저로 연다.
+  // 말씀노트 글을 아직 못 찾았으면 주보 글로 대신 연다. source_id가 없으면 버튼을 반투명하게 두고, 누르면 안내 토스트만 띄운다 — 비활성 버튼이
+  // 터치를 무시하면 부모 카드(유튜브)로 넘어가 엉뚱한 화면이 열리기 때문이다.
+  const bulletinNoteUrl = useBulletinNoteUrl(sermon?.source_id);
+  const openBulletinNote = () => {
+    if (!bulletinNoteUrl) {
+      showToast('이번 주 주보 말씀노트가 아직 없어요');
+      return;
+    }
+    logAnalytics.bulletinNoteClick('home');
+    Linking.openURL(bulletinNoteUrl).catch(e =>
+      logger.error('HomeScreen: 주보 말씀노트 링크 열기 실패', e),
+    );
+  };
+
   const handleScroll = useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (hasLoggedScroll.current) return;
@@ -174,6 +193,7 @@ const HomeScreen = () => {
         stickyHeaderIndices={mode === 'paged' ? [3] : undefined}
       >
         {/* 카드(카테고리/날짜/유튜브 아이콘) 전체를 유튜브 바로가기 터치 영역으로 확장.
+            (주보 말씀노트 버튼만 예외로 자체 터치 영역을 가진다 — [#348])
             cancelable={false}로 스크롤/스와이프 제스처가 터치를 탈취하지 못하게 하고,
             SVG는 pointerEvents="none"으로 터치를 부모 Pressable에 통과시킨다. */}
         <Pressable
@@ -189,12 +209,32 @@ const HomeScreen = () => {
           </View>
           {/* video_url이 아직 없는 설교(주보 등록 직후)는 버튼을 반투명하게 표시해
               비활성 상태임을 알린다([#279]). 클릭은 계속 가능 — 기본 채널 링크로 이동한다. */}
-          <SvgIcon
-            name="YoutubeButton"
-            size={60}
-            pointerEvents="none"
-            opacity={hasVideoUrl ? 1 : 0.4}
-          />
+          <View style={styles.cardButtons}>
+            {/* 카드 전체(유튜브) 터치 영역 안에 별도 버튼을 둔다. 안쪽 Pressable이 터치를 먼저
+                가져가므로 이 버튼을 누르면 유튜브가 아니라 주보 말씀노트만 열린다. */}
+            <Pressable
+              onPress={openBulletinNote}
+              hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
+              accessibilityRole="link"
+              accessibilityLabel="주보 말씀노트 열기"
+              accessibilityState={{ disabled: !bulletinNoteUrl }}
+            >
+              <SvgIcon
+                name="BulletinNoteButton"
+                width={CARD_BUTTON_WIDTH}
+                height={CARD_BUTTON_HEIGHT}
+                pointerEvents="none"
+                opacity={bulletinNoteUrl ? 1 : 0.4}
+              />
+            </Pressable>
+            <SvgIcon
+              name="YoutubeButton"
+              width={CARD_BUTTON_WIDTH}
+              height={CARD_BUTTON_HEIGHT}
+              pointerEvents="none"
+              opacity={hasVideoUrl ? 1 : 0.4}
+            />
+          </View>
         </Pressable>
         <View style={styles.smallDivider} />
         <View style={styles.titleRow}>
@@ -289,6 +329,8 @@ const createStyles = (colors: ThemeColors) =>
     seriesCard: {
       backgroundColor: colors.background,
       borderRadius: 22,
+      // 버튼이 60 → 34로 낮아져도 카드 높이는 예전(아이콘 60 + 상하 여백 40)과 같게 유지([#348]).
+      minHeight: 100,
       paddingHorizontal: 25,
       paddingVertical: 20,
       flexDirection: 'row',
@@ -300,6 +342,11 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       gap: 4,
       marginRight: 12,
+    },
+    cardButtons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
     },
     cardTitleText: {
       color: colors.textSecondary,

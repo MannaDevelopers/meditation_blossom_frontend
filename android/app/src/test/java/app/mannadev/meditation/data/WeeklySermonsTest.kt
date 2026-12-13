@@ -45,6 +45,12 @@ class WeeklySermonsTest {
     // --- parseEvent ---
 
     @Test
+    fun `parseEvent omits source_id key when payload has none`() {
+        assertFalse(parse(payload() - "source_id")!!.cacheEntry.containsKey("source_id"))
+        assertFalse(parse(payload(extra = mapOf("source_id" to "")))!!.cacheEntry.containsKey("source_id"))
+    }
+
+    @Test
     fun `parseEvent returns null without week or worship_type`() {
         assertNull(parse(payload() - "week"))
         assertNull(parse(payload() - "worship_type"))
@@ -58,8 +64,10 @@ class WeeklySermonsTest {
         assertEquals("2026-W39", event.week)
         assertEquals("SUN_1150", event.worshipType)
         with(event.cacheEntry) {
-            // payload엔 id가 없어 Firestore 문서 ID 규칙(week_worshipType)으로 채운다. source_id는 쓰지 않는다.
+            // payload엔 id가 없어 Firestore 문서 ID 규칙(week_worshipType)으로 채운다. source_id는 id로 쓰지 않는다.
             assertEquals("2026-W39_SUN_1150", str("id"))
+            // 주보 말씀노트 바로가기([#348])용으로 source_id 자체는 보존한다.
+            assertEquals("src-1", str("source_id"))
             assertEquals("설교 제목", str("title"))
             assertEquals(resolved, str("content"))
             assertEquals("2026-09-27", str("date"))

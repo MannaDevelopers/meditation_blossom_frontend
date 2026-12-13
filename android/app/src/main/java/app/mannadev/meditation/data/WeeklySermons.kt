@@ -35,6 +35,7 @@ object WeeklySermons {
     private const val KEY_WORSHIP_TYPE = "worship_type"
     private const val KEY_WEEK = "week"
     private const val KEY_BIBLE_REFERENCES = "bible_references"
+    private const val KEY_SOURCE_ID = "source_id"
     private const val KEY_CREATED_AT = "created_at"
     private const val KEY_CREATED_AT_CAMEL = "createdAt"
     private const val KEY_UPDATED_AT = "updated_at"
@@ -89,6 +90,8 @@ object WeeklySermons {
             put(KEY_WORSHIP_TYPE, worshipType)
             put(KEY_WEEK, week)
             bibleReferences?.let { put(KEY_BIBLE_REFERENCES, it) }
+            // 주보 말씀노트 바로가기([#348])가 이 값으로 주보 게시글 URL을 만든다.
+            data[KEY_SOURCE_ID]?.takeIf { it.isNotEmpty() }?.let { put(KEY_SOURCE_ID, it) }
             put(KEY_CREATED_AT, timestampJson(data[KEY_CREATED_AT] ?: data[KEY_CREATED_AT_CAMEL]))
             put(KEY_UPDATED_AT, timestampJson(data[KEY_UPDATED_AT] ?: data[KEY_UPDATED_AT_CAMEL]))
         }

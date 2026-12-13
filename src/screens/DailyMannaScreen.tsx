@@ -201,7 +201,7 @@ const DailyMannaScreen = () => {
             ) : null}
             <Text style={styles.dateText}>{qt?.date}</Text>
           </View>
-          <SvgIcon name="YoutubeButton" size={60} pointerEvents="none" />
+          <SvgIcon name="YoutubeButton" width={44} height={34} pointerEvents="none" />
         </Pressable>
         <View style={styles.smallDivider} />
         <View style={styles.titleRow}>
@@ -313,6 +313,8 @@ const createStyles = (colors: ThemeColors) =>
     seriesCard: {
       backgroundColor: colors.background,
       borderRadius: 22,
+      // 버튼이 60 → 34로 낮아져도 카드 높이는 예전(아이콘 60 + 상하 여백 40)과 같게 유지([#348]).
+      minHeight: 100,
       paddingHorizontal: 24,
       paddingVertical: 20,
       flexDirection: 'row',

@@ -161,6 +161,7 @@ class NotificationService: UNNotificationServiceExtension {
         let id = idFromPayload ?? WorshipSermonSync.weeklySermonId(week: week, worshipType: worshipType)
         let category = userInfo["category"] as? String
         let bibleReferences = userInfo["bible_references"] as? String
+        let sourceId = (userInfo["source_id"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         var createdAt: FirestoreTimeStamp? = nil
         var updatedAt: FirestoreTimeStamp? = nil
         if let s = userInfo["created_at"] as? String { createdAt = convertStringToTimestamp(s) }
@@ -171,7 +172,8 @@ class NotificationService: UNNotificationServiceExtension {
             id: id, title: title, content: content, date: date,
             category: category, dayOfWeek: "",
             createdAt: createdAt, updatedAt: updatedAt,
-            worshipType: worshipType, week: week, bibleReferences: bibleReferences
+            worshipType: worshipType, week: week, bibleReferences: bibleReferences,
+            sourceId: sourceId
         )
 
         guard let encoded = try? JSONEncoder().encode(sermon),
