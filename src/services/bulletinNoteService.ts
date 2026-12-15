@@ -6,17 +6,30 @@ import {
   buildBulletinPostUrl,
   normalizePostId,
   pickBulletinNotePost,
+  pickBulletinNotePostForDate,
 } from '../utils/bulletinNote';
 import logger from '../utils/logger';
 
-// source_id → 말씀노트 URL 매핑 캐시. 한 주에 한 번만 사이트를 조회하도록 최근 결과 하나만 보관한다.
+// 설교(source_id 또는 날짜) → 말씀노트 URL 매핑 캐시. 한 주에 한 번만 사이트를 조회하도록 최근 결과 하나만 보관한다.
 export const BULLETIN_NOTE_CACHE_KEY = 'bulletin_note_url_cache';
 const REQUEST_TIMEOUT_MS = 8000;
 const JUBO_API = `${MANNA_SITE_ORIGIN}/wp-json/wp/v2/jubo`;
 
+export interface BulletinNoteQuery {
+  sourceId?: string | null;
+  sermonDate?: string | null;
+}
+
 interface CacheEntry {
-  sourceId: string;
+  key: string;
   url: string;
+}
+
+/** 캐시 키. source_id가 있으면 그것으로, 없으면 설교 날짜로 구분한다. 둘 다 없으면 조회하지 않는다. */
+export function bulletinNoteCacheKey({ sourceId, sermonDate }: BulletinNoteQuery): string | null {
+  const id = normalizePostId(sourceId);
+  if (id) return `p:${id}`;
+  return sermonDate ? `date:${sermonDate}` : null;
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -31,12 +44,12 @@ async function fetchJson<T>(url: string): Promise<T> {
   }
 }
 
-async function readCache(sourceId: string): Promise<string | null> {
+async function readCache(key: string): Promise<string | null> {
   try {
     const raw = await AsyncStorage.getItem(BULLETIN_NOTE_CACHE_KEY);
     if (!raw) return null;
     const entry = JSON.parse(raw) as CacheEntry;
-    return entry.sourceId === sourceId ? entry.url : null;
+    return entry.key === key ? entry.url : null;
   } catch (e) {
     logger.warn('bulletinNote: cache read failed', e);
     return null;
@@ -52,28 +65,35 @@ async function writeCache(entry: CacheEntry): Promise<void> {
 }
 
 /**
- * 설교 source_id(주보 "예배안내" 글)로 같은 주 "말씀노트" 글 URL을 찾는다([#348]).
+ * 설교의 같은 주 주보 "말씀노트" 글 URL을 찾는다([#348]).
  * 백엔드 변경 없이 manna.or.kr WordPress REST API(`jubo` 글 타입)를 직접 조회한다.
- * 찾지 못하거나 네트워크 오류면 null — 호출부가 주보 글(source_id)로 대신 연다.
+ * 1) source_id(주보 "예배안내" 글)가 있으면 그 글의 게시 시각과 같은 주의 말씀노트
+ * 2) 못 찾았거나 source_id가 없으면(업데이트 전 캐시 등) 설교 날짜 기준으로 그 주 말씀노트
+ * 찾지 못하거나 네트워크 오류면 null.
  */
-export async function resolveBulletinNoteUrl(
-  sourceId: string | null | undefined,
-): Promise<string | null> {
-  const id = normalizePostId(sourceId);
-  if (!id) return null;
+export async function resolveBulletinNoteUrl(query: BulletinNoteQuery): Promise<string | null> {
+  const key = bulletinNoteCacheKey(query);
+  if (!key) return null;
 
-  const cached = await readCache(id);
+  const cached = await readCache(key);
   if (cached) return cached;
 
   try {
-    const source = await fetchJson<JuboPost>(`${JUBO_API}/${id}?_fields=id,date`);
     const candidates = await fetchJson<JuboPost[]>(
       `${JUBO_API}?search=${encodeURIComponent(BULLETIN_NOTE_TITLE)}&per_page=10&_fields=id,date,title`,
     );
-    const note = pickBulletinNotePost(source, candidates);
+
+    let note: JuboPost | null = null;
+    const id = normalizePostId(query.sourceId);
+    if (id) {
+      const source = await fetchJson<JuboPost>(`${JUBO_API}/${id}?_fields=id,date`);
+      note = pickBulletinNotePost(source, candidates);
+    }
+    if (!note) note = pickBulletinNotePostForDate(query.sermonDate, candidates);
+
     const url = note ? buildBulletinPostUrl(note.id) : null;
-    if (url) await writeCache({ sourceId: id, url });
-    else logger.warn(`bulletinNote: no 말씀노트 post found near source ${id}`);
+    if (url) await writeCache({ key, url });
+    else logger.warn(`bulletinNote: no 말씀노트 post found for ${key}`);
     return url;
   } catch (e) {
     // 사이트 장애·오프라인은 흔한 상황이라 error가 아닌 warn으로 남긴다.

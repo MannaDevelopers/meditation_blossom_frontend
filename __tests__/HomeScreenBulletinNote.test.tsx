@@ -32,6 +32,7 @@ jest.mock('../src/components/SvgIcon', () => {
   return jest.fn().mockImplementation(() => <View />);
 });
 jest.mock('../src/services/bulletinNoteService', () => ({
+  ...jest.requireActual('../src/services/bulletinNoteService'),
   resolveBulletinNoteUrl: jest.fn(),
 }));
 jest.mock('../src/utils/analytics', () => ({
@@ -69,7 +70,7 @@ describe('HomeScreen 주보 말씀노트 버튼 ([#348])', () => {
       await Promise.resolve();
     });
 
-    expect(resolveBulletinNoteUrl).toHaveBeenCalledWith('236634');
+    expect(resolveBulletinNoteUrl).toHaveBeenCalledWith({ sourceId: '236634', sermonDate: '2026-12-13' });
     fireEvent.press(getByLabelText('주보 말씀노트 열기'));
 
     expect(openURL).toHaveBeenCalledTimes(1);
@@ -89,9 +90,44 @@ describe('HomeScreen 주보 말씀노트 버튼 ([#348])', () => {
     expect(openURL).toHaveBeenCalledWith('https://manna.or.kr/?p=236634');
   });
 
-  it('source_id가 없으면 링크를 열지 않고 안내 토스트를 띄운다', () => {
+  it('source_id가 없는 캐시(업데이트 전)여도 날짜로 찾은 말씀노트를 연다', async () => {
+    (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue('https://manna.or.kr/?p=236637');
+    mockSermon.current = { ...baseSermon };
+    const { getByLabelText } = render(<HomeScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(resolveBulletinNoteUrl).toHaveBeenCalledWith({ sourceId: undefined, sermonDate: '2026-12-13' });
+    fireEvent.press(getByLabelText('주보 말씀노트 열기'));
+    expect(openURL).toHaveBeenCalledWith('https://manna.or.kr/?p=236637');
+    expect(logAnalytics.youtubeClick).not.toHaveBeenCalled();
+  });
+
+  it('말씀노트 버튼은 유튜브 터치 영역(Pressable) 안에 중첩되지 않는다 — 실기기에서 유튜브로 새던 회귀 방지', () => {
+    (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue(null);
+    mockSermon.current = { ...baseSermon, source_id: '236634' };
+    const { getByLabelText } = render(<HomeScreen />);
+
+    const youtubeArea = getByLabelText('유튜브 설교 영상 열기');
+    let node = getByLabelText('주보 말씀노트 열기').parent;
+    while (node) {
+      expect(node).not.toBe(youtubeArea);
+      node = node.parent;
+    }
+
+    fireEvent.press(youtubeArea);
+    expect(openURL).toHaveBeenCalledWith('https://youtu.be/abc');
+    expect(logAnalytics.youtubeClick).toHaveBeenCalledWith('home');
+  });
+
+  it('말씀노트를 못 찾고 source_id도 없으면 링크를 열지 않고 안내 토스트를 띄운다', async () => {
+    (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue(null);
     mockSermon.current = { ...baseSermon };
     const { getByLabelText, getByText } = render(<HomeScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
 
     const button = getByLabelText('주보 말씀노트 열기');
     expect(button.props.accessibilityState).toEqual({ disabled: true });

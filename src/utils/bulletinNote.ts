@@ -56,3 +56,36 @@ export function pickBulletinNotePost(source: JuboPost, candidates: JuboPost[]): 
   }
   return best;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** 주보는 예배 1~2일 전(목·금·토)에 올라온다. 지난주 주보(7일 전)와 겹치지 않을 만큼만 넓게 본다. */
+const NOTE_BEFORE_SERMON_MAX_MS = 4 * DAY_MS;
+const NOTE_AFTER_SERMON_MAX_MS = 1 * DAY_MS;
+
+/**
+ * source_id를 모를 때(업데이트 전에 받아둔 캐시 등) 설교 날짜(YYYY-MM-DD)로 그 주 "말씀노트" 글을 고른다.
+ * 설교일 4일 전 ~ 1일 후 사이에 올라온 글 중 설교일에 가장 가까운 것. 없으면 null.
+ */
+export function pickBulletinNotePostForDate(
+  sermonDate: string | null | undefined,
+  candidates: JuboPost[],
+): JuboPost | null {
+  if (!sermonDate || !/^\d{4}-\d{2}-\d{2}$/.test(sermonDate)) return null;
+  const sermonTime = parseWpDate(`${sermonDate}T00:00:00`);
+  if (Number.isNaN(sermonTime)) return null;
+
+  let best: JuboPost | null = null;
+  let bestGap = Infinity;
+  for (const c of candidates) {
+    if (c.title?.rendered?.trim() !== BULLETIN_NOTE_TITLE) continue;
+    const t = parseWpDate(c.date);
+    if (Number.isNaN(t)) continue;
+    const diff = t - sermonTime;
+    if (diff < -NOTE_BEFORE_SERMON_MAX_MS || diff > NOTE_AFTER_SERMON_MAX_MS) continue;
+    if (Math.abs(diff) < bestGap) {
+      best = c;
+      bestGap = Math.abs(diff);
+    }
+  }
+  return best;
+}
