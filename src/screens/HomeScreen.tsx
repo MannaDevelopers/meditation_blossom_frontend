@@ -116,7 +116,7 @@ const HomeScreen = () => {
   // 주보 말씀노트([#348]): source_id(주보 예배안내 글)와 같은 주의 말씀노트 글을 외부 브라우저로 연다.
   // 말씀노트 글을 아직 못 찾았으면 주보 글로 대신 연다. source_id가 없으면 버튼을 반투명하게 두고, 누르면 안내 토스트만 띄운다 — 비활성 버튼이
   // 터치를 무시하면 부모 카드(유튜브)로 넘어가 엉뚱한 화면이 열리기 때문이다.
-  const bulletinNoteUrl = useBulletinNoteUrl(sermon?.source_id);
+  const bulletinNoteUrl = useBulletinNoteUrl(sermon?.source_id, sermon?.date);
   const openBulletinNote = () => {
     if (!bulletinNoteUrl) {
       showToast('이번 주 주보 말씀노트가 아직 없어요');
@@ -193,27 +193,29 @@ const HomeScreen = () => {
         stickyHeaderIndices={mode === 'paged' ? [3] : undefined}
       >
         {/* 카드(카테고리/날짜/유튜브 아이콘) 전체를 유튜브 바로가기 터치 영역으로 확장.
-            (주보 말씀노트 버튼만 예외로 자체 터치 영역을 가진다 — [#348])
-            cancelable={false}로 스크롤/스와이프 제스처가 터치를 탈취하지 못하게 하고,
-            SVG는 pointerEvents="none"으로 터치를 부모 Pressable에 통과시킨다. */}
-        <Pressable
-          style={styles.seriesCard}
-          onPress={openYoutube}
-          cancelable={false}
-        >
-          <View style={styles.seriesCardText}>
+            주보 말씀노트 버튼([#348])을 유튜브 Pressable 안에 중첩하면 실기기(Android)에서 터치가
+            바깥 카드로 넘어가 유튜브가 열렸다. 그래서 유튜브 터치 영역은 카드 뒤에 깔린 형제
+            Pressable(absoluteFill)로 두고, 그 위의 내용은 pointerEvents로 터치를 통과시키되
+            말씀노트 버튼만 직접 받는다 — 두 Pressable이 부모·자식 관계가 되지 않게.
+            cancelable={false}로 스크롤/스와이프 제스처가 터치를 탈취하지 못하게 한다. */}
+        <View style={styles.seriesCard}>
+          <Pressable
+            style={styles.cardYoutubeArea}
+            onPress={openYoutube}
+            cancelable={false}
+            accessibilityRole="link"
+            accessibilityLabel="유튜브 설교 영상 열기"
+          />
+          <View style={styles.seriesCardText} pointerEvents="none">
             {sermon?.category ? (
               <Text style={styles.cardTitleText}>{sermon.category}</Text>
             ) : null}
             <Text style={styles.seriesDateText}>{sermon?.date}</Text>
           </View>
-          {/* video_url이 아직 없는 설교(주보 등록 직후)는 버튼을 반투명하게 표시해
-              비활성 상태임을 알린다([#279]). 클릭은 계속 가능 — 기본 채널 링크로 이동한다. */}
-          <View style={styles.cardButtons}>
-            {/* 카드 전체(유튜브) 터치 영역 안에 별도 버튼을 둔다. 안쪽 Pressable이 터치를 먼저
-                가져가므로 이 버튼을 누르면 유튜브가 아니라 주보 말씀노트만 열린다. */}
+          <View style={styles.cardButtons} pointerEvents="box-none">
             <Pressable
               onPress={openBulletinNote}
+              cancelable={false}
               hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
               accessibilityRole="link"
               accessibilityLabel="주보 말씀노트 열기"
@@ -227,15 +229,19 @@ const HomeScreen = () => {
                 opacity={bulletinNoteUrl ? 1 : 0.4}
               />
             </Pressable>
-            <SvgIcon
-              name="YoutubeButton"
-              width={CARD_BUTTON_WIDTH}
-              height={CARD_BUTTON_HEIGHT}
-              pointerEvents="none"
-              opacity={hasVideoUrl ? 1 : 0.4}
-            />
+            {/* video_url이 아직 없는 설교(주보 등록 직후)는 버튼을 반투명하게 표시해
+                비활성 상태임을 알린다([#279]). 클릭은 계속 가능 — 기본 채널 링크로 이동한다.
+                터치는 뒤에 깔린 카드 Pressable이 받는다. */}
+            <View pointerEvents="none">
+              <SvgIcon
+                name="YoutubeButton"
+                width={CARD_BUTTON_WIDTH}
+                height={CARD_BUTTON_HEIGHT}
+                opacity={hasVideoUrl ? 1 : 0.4}
+              />
+            </View>
           </View>
-        </Pressable>
+        </View>
         <View style={styles.smallDivider} />
         <View style={styles.titleRow}>
           <SelectableText text={processTitleText(sermon?.title)} style={styles.titleText} />
@@ -342,6 +348,10 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       gap: 4,
       marginRight: 12,
+    },
+    cardYoutubeArea: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: 22,
     },
     cardButtons: {
       flexDirection: 'row',

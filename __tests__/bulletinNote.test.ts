@@ -3,6 +3,7 @@ import {
   buildBulletinPostUrl,
   normalizePostId,
   pickBulletinNotePost,
+  pickBulletinNotePostForDate,
 } from '../src/utils/bulletinNote';
 
 describe('normalizePostId / buildBulletinPostUrl', () => {
@@ -64,5 +65,42 @@ describe('pickBulletinNotePost', () => {
       note(236637, '2026-12-11T14:02:51'),
     ]);
     expect(picked?.id).toBe(236637);
+  });
+});
+
+describe('pickBulletinNotePostForDate (source_id가 없을 때)', () => {
+  const note = (id: number, date: string, title = '말씀노트'): JuboPost => ({
+    id,
+    date,
+    title: { rendered: title },
+  });
+  // 실제 게시 시각: 금·토요일에 올라온다
+  const notes = [
+    note(236637, '2026-12-11T14:02:51'),
+    note(236112, '2026-12-05T17:08:27'),
+    note(235367, '2026-11-28T14:59:30'),
+  ];
+
+  it('주일 설교 날짜로 그 주 말씀노트를 고른다', () => {
+    expect(pickBulletinNotePostForDate('2026-12-13', notes)?.id).toBe(236637);
+    expect(pickBulletinNotePostForDate('2026-12-06', notes)?.id).toBe(236112);
+  });
+
+  it('토요일 예배 날짜도 같은 주 말씀노트 (같은 날 오후에 올라온 경우 포함)', () => {
+    expect(pickBulletinNotePostForDate('2026-12-12', notes)?.id).toBe(236637);
+    expect(pickBulletinNotePostForDate('2026-12-05', notes)?.id).toBe(236112);
+  });
+
+  it('이번 주 말씀노트가 아직 없으면 지난주 글로 가지 않고 null', () => {
+    expect(pickBulletinNotePostForDate('2026-12-20', notes)).toBeNull();
+    expect(pickBulletinNotePostForDate('2026-12-19', notes)).toBeNull();
+  });
+
+  it.each([undefined, null, '', '2026/12/13', 'abc'])('날짜가 올바르지 않으면 null (%p)', d => {
+    expect(pickBulletinNotePostForDate(d, notes)).toBeNull();
+  });
+
+  it('제목이 말씀노트가 아니면 제외', () => {
+    expect(pickBulletinNotePostForDate('2026-12-13', [note(1, '2026-12-11T14:02:51', '예배안내')])).toBeNull();
   });
 });
