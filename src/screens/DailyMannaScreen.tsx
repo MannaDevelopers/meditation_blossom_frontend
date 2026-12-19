@@ -203,17 +203,21 @@ const DailyMannaScreen = () => {
         stickyHeaderIndices={mode === 'paged' ? [3] : undefined}
       >
         {/* 카드(시리즈/날짜/유튜브 아이콘) 전체를 유튜브 바로가기 터치 영역으로 확장.
-            오늘 QT 버튼([#352])은 주일 말씀 화면([#348])과 같은 구조로, 유튜브 터치 영역을 카드 뒤에
-            깔린 형제 Pressable(absoluteFill)로 두고 그 위 내용은 pointerEvents로 터치를 통과시키되
-            QT 버튼만 직접 받는다 — 두 Pressable이 중첩되면 실기기(Android)에서 터치가 유튜브로 샌다.
+            오늘 QT 버튼([#352])은 주일 말씀 화면([#348])과 같은 구조로, 유튜브 카드 터치 영역을 카드 뒤에
+            깔린 형제 Pressable(absoluteFill)로 두고 그 위 내용은 pointerEvents로 터치를 통과시킨다.
+            버튼을 Pressable 안에 중첩하면 실기기(Android)에서 터치가 바깥 카드로 새고, 유튜브 아이콘을
+            뒤쪽 영역에 맡기면 아이콘을 눌러도 반응이 없었다. 그래서 두 아이콘 버튼은 각자 자기
+            Pressable로 터치를 직접 받는다 — 세 Pressable 모두 서로 부모·자식 관계가 아니다.
             cancelable={false}로 스크롤/스와이프 제스처가 터치를 탈취하지 못하게 한다. */}
         <View style={styles.seriesCard}>
+          {/* 스크린리더에는 아래 유튜브 아이콘 버튼 하나만 노출한다(중복 방지). */}
           <Pressable
             style={styles.cardYoutubeArea}
             onPress={openYoutube}
             cancelable={false}
-            accessibilityRole="link"
-            accessibilityLabel="유튜브 매일 만나 영상 열기"
+            testID="daily-card-youtube-area"
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
           />
           <View style={styles.seriesCardText} pointerEvents="none">
             {qt?.series_title ? (
@@ -236,9 +240,21 @@ const DailyMannaScreen = () => {
                 pointerEvents="none"
               />
             </Pressable>
-            <View pointerEvents="none">
-              <SvgIcon name="YoutubeButton" width={CARD_BUTTON_WIDTH} height={CARD_BUTTON_HEIGHT} />
-            </View>
+            {/* hitSlop은 QT 버튼 쪽(left)을 4로 두어 두 버튼 사이 간격(8)에서 겹치지 않게 한다. */}
+            <Pressable
+              onPress={openYoutube}
+              cancelable={false}
+              hitSlop={{ top: 12, bottom: 12, left: 4, right: 8 }}
+              accessibilityRole="link"
+              accessibilityLabel="유튜브 매일 만나 영상 열기"
+            >
+              <SvgIcon
+                name="YoutubeButton"
+                width={CARD_BUTTON_WIDTH}
+                height={CARD_BUTTON_HEIGHT}
+                pointerEvents="none"
+              />
+            </Pressable>
           </View>
         </View>
         <View style={styles.smallDivider} />

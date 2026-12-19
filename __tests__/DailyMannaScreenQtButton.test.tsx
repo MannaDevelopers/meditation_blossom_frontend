@@ -86,19 +86,29 @@ describe('DailyMannaScreen 오늘 QT 버튼 ([#352])', () => {
     expect(logAnalytics.dailyQtClick).toHaveBeenCalledWith('archive');
   });
 
-  it('QT 버튼은 유튜브 터치 영역 안에 중첩되지 않고, 카드의 나머지 영역은 유튜브를 연다', () => {
+  it('유튜브 아이콘 버튼과 카드 영역 모두 유튜브를 열고, 서로·QT 버튼과 중첩되지 않는다', () => {
     (resolveDailyQtUrl as jest.Mock).mockResolvedValue(null);
-    const { getByLabelText } = render(<DailyMannaScreen />);
+    const { getByLabelText, getByTestId } = render(<DailyMannaScreen />);
 
-    const youtubeArea = getByLabelText('유튜브 매일 만나 영상 열기');
-    let node = getByLabelText('오늘 QT 열기').parent;
-    while (node) {
-      expect(node).not.toBe(youtubeArea);
-      node = node.parent;
+    const youtubeButton = getByLabelText('유튜브 매일 만나 영상 열기');
+    const cardArea = getByTestId('daily-card-youtube-area', { includeHiddenElements: true });
+    const qtButton = getByLabelText('오늘 QT 열기');
+    for (const inner of [youtubeButton, qtButton]) {
+      let node = inner.parent;
+      while (node) {
+        expect(node).not.toBe(cardArea);
+        expect(node).not.toBe(youtubeButton);
+        expect(node).not.toBe(qtButton);
+        node = node.parent;
+      }
     }
 
-    fireEvent.press(youtubeArea);
-    expect(openURL).toHaveBeenCalledWith('https://youtu.be/qt');
+    fireEvent.press(youtubeButton);
+    fireEvent.press(cardArea);
+    expect(openURL).toHaveBeenCalledTimes(2);
+    expect(openURL).toHaveBeenNthCalledWith(1, 'https://youtu.be/qt');
+    expect(openURL).toHaveBeenNthCalledWith(2, 'https://youtu.be/qt');
     expect(logAnalytics.youtubeClick).toHaveBeenCalledWith('daily_manna');
+    expect(logAnalytics.dailyQtClick).not.toHaveBeenCalled();
   });
 });
