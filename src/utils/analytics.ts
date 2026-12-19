@@ -25,6 +25,10 @@ export const logAnalytics = {
   bulletinNoteClick: (screen: 'home') =>
     logEvent('bulletin_note_click', { screen }),
 
+  // 매일 만나 오늘 QT 버튼 클릭([#352]). found = 그날 QT 글, archive = 전체 QT 페이지
+  dailyQtClick: (target: 'found' | 'archive') =>
+    logEvent('daily_qt_click', { target }),
+
   // 본문 끝까지 스크롤 (세션당 1회)
   scrollComplete: (screen: 'home' | 'daily_manna') =>
     logEvent('scroll_complete', { screen }),

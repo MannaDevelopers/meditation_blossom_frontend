@@ -31,9 +31,14 @@ import { useScripturePassages } from '../hooks/useScripturePassages';
 import { buildFullCopyText, buildPassageCopyText, buildQuestionsCopyText } from '../utils/copyText';
 import { qtNoteIdentity } from '../utils/meditationNoteIdentity';
 import { useAppTheme } from '../hooks/useAppTheme';
+import { useDailyQtUrl } from '../hooks/useDailyQtUrl';
+import { QT_ARCHIVE_URL } from '../utils/dailyQt';
 import { ThemeColors } from '../theme/colors';
 
 const DAILY_MANNA_CHANNEL_URL = encodeURI('https://www.youtube.com/@만나');
+// 날짜 카드 오른쪽 버튼(오늘 QT·유튜브) 크기 — 주일 말씀 화면과 같게 맞춘다([#352]).
+const CARD_BUTTON_WIDTH = 44;
+const CARD_BUTTON_HEIGHT = 34;
 
 const DailyMannaScreen = () => {
   const { colors } = useAppTheme();
@@ -139,6 +144,16 @@ const DailyMannaScreen = () => {
     );
   };
 
+  // 오늘 QT([#352]): QT 날짜에 manna.or.kr에 올라온 QT 글을 외부 브라우저로 연다.
+  // 그날 글을 아직 못 찾았거나 없으면 전체 QT 페이지로 대신 연다.
+  const dailyQtUrl = useDailyQtUrl(qt?.date);
+  const openDailyQt = () => {
+    logAnalytics.dailyQtClick(dailyQtUrl === QT_ARCHIVE_URL ? 'archive' : 'found');
+    Linking.openURL(dailyQtUrl).catch((e) =>
+      logger.error('DailyMannaScreen: 오늘 QT 링크 열기 실패', e),
+    );
+  };
+
   const handleScroll = useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (hasLoggedScroll.current) return;
@@ -188,21 +203,44 @@ const DailyMannaScreen = () => {
         stickyHeaderIndices={mode === 'paged' ? [3] : undefined}
       >
         {/* 카드(시리즈/날짜/유튜브 아이콘) 전체를 유튜브 바로가기 터치 영역으로 확장.
-            cancelable={false}로 스크롤/스와이프 제스처가 터치를 탈취하지 못하게 하고,
-            SVG는 pointerEvents="none"으로 터치를 부모 Pressable에 통과시킨다. */}
-        <Pressable
-          style={styles.seriesCard}
-          onPress={openYoutube}
-          cancelable={false}
-        >
-          <View style={styles.seriesCardText}>
+            오늘 QT 버튼([#352])은 주일 말씀 화면([#348])과 같은 구조로, 유튜브 터치 영역을 카드 뒤에
+            깔린 형제 Pressable(absoluteFill)로 두고 그 위 내용은 pointerEvents로 터치를 통과시키되
+            QT 버튼만 직접 받는다 — 두 Pressable이 중첩되면 실기기(Android)에서 터치가 유튜브로 샌다.
+            cancelable={false}로 스크롤/스와이프 제스처가 터치를 탈취하지 못하게 한다. */}
+        <View style={styles.seriesCard}>
+          <Pressable
+            style={styles.cardYoutubeArea}
+            onPress={openYoutube}
+            cancelable={false}
+            accessibilityRole="link"
+            accessibilityLabel="유튜브 매일 만나 영상 열기"
+          />
+          <View style={styles.seriesCardText} pointerEvents="none">
             {qt?.series_title ? (
               <Text style={styles.seriesTitleText}>{qt.series_title}</Text>
             ) : null}
             <Text style={styles.dateText}>{qt?.date}</Text>
           </View>
-          <SvgIcon name="YoutubeButton" width={44} height={34} pointerEvents="none" />
-        </Pressable>
+          <View style={styles.cardButtons} pointerEvents="box-none">
+            <Pressable
+              onPress={openDailyQt}
+              cancelable={false}
+              hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
+              accessibilityRole="link"
+              accessibilityLabel="오늘 QT 열기"
+            >
+              <SvgIcon
+                name="BulletinNoteButton"
+                width={CARD_BUTTON_WIDTH}
+                height={CARD_BUTTON_HEIGHT}
+                pointerEvents="none"
+              />
+            </Pressable>
+            <View pointerEvents="none">
+              <SvgIcon name="YoutubeButton" width={CARD_BUTTON_WIDTH} height={CARD_BUTTON_HEIGHT} />
+            </View>
+          </View>
+        </View>
         <View style={styles.smallDivider} />
         <View style={styles.titleRow}>
           <SelectableText text={processTitleText(qt?.title)} style={styles.titleText} />
@@ -321,6 +359,15 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       marginBottom: 16,
+    },
+    cardYoutubeArea: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: 22,
+    },
+    cardButtons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
     },
     seriesCardText: {
       flex: 1,
