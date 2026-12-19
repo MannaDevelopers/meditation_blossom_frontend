@@ -67,8 +67,9 @@ async function writeCache(entry: CacheEntry): Promise<void> {
 /**
  * 설교의 같은 주 주보 "말씀노트" 글 URL을 찾는다([#348]).
  * 백엔드 변경 없이 manna.or.kr WordPress REST API(`jubo` 글 타입)를 직접 조회한다.
- * 1) source_id(주보 "예배안내" 글)가 있으면 그 글의 게시 시각과 같은 주의 말씀노트
- * 2) 못 찾았거나 source_id가 없으면(업데이트 전 캐시 등) 설교 날짜 기준으로 그 주 말씀노트
+ * 1) source_id가 주보 "예배안내" 글이면 그 글의 게시 시각과 같은 주의 말씀노트
+ * 2) 못 찾았거나 source_id가 없거나 주보 글이 아니면(예배시간 '전체'의 설교 글 ID, 업데이트 전 캐시 등)
+ *    설교 날짜 기준으로 그 주 말씀노트
  * 찾지 못하거나 네트워크 오류면 null.
  */
 export async function resolveBulletinNoteUrl(query: BulletinNoteQuery): Promise<string | null> {
@@ -86,8 +87,14 @@ export async function resolveBulletinNoteUrl(query: BulletinNoteQuery): Promise<
     let note: JuboPost | null = null;
     const id = normalizePostId(query.sourceId);
     if (id) {
-      const source = await fetchJson<JuboPost>(`${JUBO_API}/${id}?_fields=id,date`);
-      note = pickBulletinNotePost(source, candidates);
+      // 예배시간 '전체'(레거시 sermons 컬렉션)의 source_id는 주보가 아니라 설교(`sermon` 글 타입)
+      // 글 ID라서 jubo API가 404를 준다. 그때는 실패로 끝내지 않고 아래 날짜 기준으로 찾는다.
+      try {
+        const source = await fetchJson<JuboPost>(`${JUBO_API}/${id}?_fields=id,date`);
+        note = pickBulletinNotePost(source, candidates);
+      } catch (e) {
+        logger.warn(`bulletinNote: source ${id} is not a jubo post, falling back to sermon date`, e);
+      }
     }
     if (!note) note = pickBulletinNotePostForDate(query.sermonDate, candidates);
 

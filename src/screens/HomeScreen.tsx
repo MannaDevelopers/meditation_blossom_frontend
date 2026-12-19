@@ -119,7 +119,7 @@ const HomeScreen = () => {
   const bulletinNoteUrl = useBulletinNoteUrl(sermon?.source_id, sermon?.date);
   const openBulletinNote = () => {
     if (!bulletinNoteUrl) {
-      showToast('이번 주 주보 말씀노트가 아직 없어요');
+      showToast('이번 주 주보 말씀노트를 찾지 못했어요');
       return;
     }
     logAnalytics.bulletinNoteClick('home');

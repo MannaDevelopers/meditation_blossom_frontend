@@ -79,15 +79,16 @@ describe('HomeScreen 주보 말씀노트 버튼 ([#348])', () => {
     expect(logAnalytics.youtubeClick).not.toHaveBeenCalled();
   });
 
-  it('말씀노트 글을 못 찾으면 주보 글(source_id)로 대신 연다', async () => {
+  it('말씀노트 글을 못 찾으면 source_id 글(예배시간 전체에선 설교 페이지)로 대신 열지 않는다', async () => {
     (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue(null);
-    mockSermon.current = { ...baseSermon, source_id: '236634' };
-    const { getByLabelText } = render(<HomeScreen />);
+    mockSermon.current = { ...baseSermon, source_id: '237918' };
+    const { getByLabelText, getByText } = render(<HomeScreen />);
 
     await waitFor(() => expect(resolveBulletinNoteUrl).toHaveBeenCalled());
     fireEvent.press(getByLabelText('주보 말씀노트 열기'));
 
-    expect(openURL).toHaveBeenCalledWith('https://manna.or.kr/?p=236634');
+    expect(openURL).not.toHaveBeenCalled();
+    expect(getByText('이번 주 주보 말씀노트를 찾지 못했어요')).toBeTruthy();
   });
 
   it('source_id가 없는 캐시(업데이트 전)여도 날짜로 찾은 말씀노트를 연다', async () => {
@@ -170,6 +171,6 @@ describe('HomeScreen 주보 말씀노트 버튼 ([#348])', () => {
     fireEvent.press(button);
 
     expect(openURL).not.toHaveBeenCalled();
-    expect(getByText('이번 주 주보 말씀노트가 아직 없어요')).toBeTruthy();
+    expect(getByText('이번 주 주보 말씀노트를 찾지 못했어요')).toBeTruthy();
   });
 });

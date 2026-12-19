@@ -61,9 +61,18 @@ describe('resolveBulletinNoteUrl', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('source 글 조회가 실패하면 null (네트워크 오류로 취급)', async () => {
+  it('source_id가 주보 글이 아니면(예배시간 전체의 설교 글 ID → jubo 404) 설교 날짜로 찾는다', async () => {
+    mockFetchByUrl({ search: NOTES }); // source 조회는 404
+    await expect(
+      resolveBulletinNoteUrl({ sourceId: '237108', sermonDate: '2026-12-13' }),
+    ).resolves.toBe('https://manna.or.kr/?p=236637');
+  });
+
+  it('source_id가 주보 글이 아니고 날짜로도 못 찾으면 null', async () => {
     mockFetchByUrl({ search: NOTES });
-    await expect(resolveBulletinNoteUrl({ sourceId: '236634', sermonDate: '2026-12-13' })).resolves.toBeNull();
+    await expect(
+      resolveBulletinNoteUrl({ sourceId: '237918', sermonDate: '2026-12-27' }),
+    ).resolves.toBeNull();
   });
 
   it('source 기준으로 못 찾으면 날짜 기준으로 한 번 더 찾는다', async () => {
