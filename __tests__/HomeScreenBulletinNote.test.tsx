@@ -121,6 +121,42 @@ describe('HomeScreen 주보 말씀노트 버튼 ([#348])', () => {
     expect(logAnalytics.youtubeClick).toHaveBeenCalledWith('home');
   });
 
+  it('유튜브 아이콘 버튼과 카드 영역 모두 유튜브를 열고, 서로·말씀노트 버튼과 중첩되지 않는다', () => {
+    (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue(null);
+    mockSermon.current = { ...baseSermon, source_id: '236634' };
+    const { getByLabelText, getByTestId } = render(<HomeScreen />);
+
+    const youtubeButton = getByLabelText('유튜브 설교 영상 열기');
+    const cardArea = getByTestId('home-card-youtube-area', { includeHiddenElements: true });
+    const bulletinButton = getByLabelText('주보 말씀노트 열기');
+    // 아이콘 버튼이 뒤쪽 카드 영역 Pressable에 터치를 기대지 않도록, 어느 Pressable 안에도 들어있지 않아야 한다.
+    for (const inner of [youtubeButton, bulletinButton]) {
+      let node = inner.parent;
+      while (node) {
+        expect(node).not.toBe(cardArea);
+        expect(node).not.toBe(youtubeButton);
+        expect(node).not.toBe(bulletinButton);
+        node = node.parent;
+      }
+    }
+
+    fireEvent.press(youtubeButton);
+    fireEvent.press(cardArea);
+    expect(openURL).toHaveBeenCalledTimes(2);
+    expect(openURL).toHaveBeenNthCalledWith(1, 'https://youtu.be/abc');
+    expect(openURL).toHaveBeenNthCalledWith(2, 'https://youtu.be/abc');
+    expect(logAnalytics.youtubeClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('video_url이 없으면 유튜브 버튼은 채널 링크를 연다', () => {
+    (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue(null);
+    mockSermon.current = { ...baseSermon, video_url: undefined };
+    const { getByLabelText } = render(<HomeScreen />);
+
+    fireEvent.press(getByLabelText('유튜브 설교 영상 열기'));
+    expect(openURL).toHaveBeenCalledWith(encodeURI('https://www.youtube.com/@만나'));
+  });
+
   it('말씀노트를 못 찾고 source_id도 없으면 링크를 열지 않고 안내 토스트를 띄운다', async () => {
     (resolveBulletinNoteUrl as jest.Mock).mockResolvedValue(null);
     mockSermon.current = { ...baseSermon };
