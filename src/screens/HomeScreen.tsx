@@ -194,17 +194,21 @@ const HomeScreen = () => {
       >
         {/* 카드(카테고리/날짜/유튜브 아이콘) 전체를 유튜브 바로가기 터치 영역으로 확장.
             주보 말씀노트 버튼([#348])을 유튜브 Pressable 안에 중첩하면 실기기(Android)에서 터치가
-            바깥 카드로 넘어가 유튜브가 열렸다. 그래서 유튜브 터치 영역은 카드 뒤에 깔린 형제
-            Pressable(absoluteFill)로 두고, 그 위의 내용은 pointerEvents로 터치를 통과시키되
-            말씀노트 버튼만 직접 받는다 — 두 Pressable이 부모·자식 관계가 되지 않게.
+            바깥 카드로 넘어가 유튜브가 열렸다. 그래서 유튜브 카드 터치 영역은 카드 뒤에 깔린 형제
+            Pressable(absoluteFill)로 두고, 그 위의 내용은 pointerEvents로 터치를 통과시킨다.
+            다만 유튜브 아이콘까지 뒤쪽 영역에 맡기면 1.3.0 실기기(Android)에서 아이콘을 눌러도
+            반응이 없었다. 그래서 두 아이콘 버튼은 각자 자기 Pressable로 터치를 직접 받는다 —
+            세 Pressable 모두 서로 부모·자식 관계가 아니다.
             cancelable={false}로 스크롤/스와이프 제스처가 터치를 탈취하지 못하게 한다. */}
         <View style={styles.seriesCard}>
+          {/* 스크린리더에는 아래 유튜브 아이콘 버튼 하나만 노출한다(중복 방지). */}
           <Pressable
             style={styles.cardYoutubeArea}
             onPress={openYoutube}
             cancelable={false}
-            accessibilityRole="link"
-            accessibilityLabel="유튜브 설교 영상 열기"
+            testID="home-card-youtube-area"
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
           />
           <View style={styles.seriesCardText} pointerEvents="none">
             {sermon?.category ? (
@@ -231,15 +235,22 @@ const HomeScreen = () => {
             </Pressable>
             {/* video_url이 아직 없는 설교(주보 등록 직후)는 버튼을 반투명하게 표시해
                 비활성 상태임을 알린다([#279]). 클릭은 계속 가능 — 기본 채널 링크로 이동한다.
-                터치는 뒤에 깔린 카드 Pressable이 받는다. */}
-            <View pointerEvents="none">
+                hitSlop은 말씀노트 버튼 쪽(left)을 4로 두어 두 버튼 사이 간격(8)에서 겹치지 않게 한다. */}
+            <Pressable
+              onPress={openYoutube}
+              cancelable={false}
+              hitSlop={{ top: 12, bottom: 12, left: 4, right: 8 }}
+              accessibilityRole="link"
+              accessibilityLabel="유튜브 설교 영상 열기"
+            >
               <SvgIcon
                 name="YoutubeButton"
                 width={CARD_BUTTON_WIDTH}
                 height={CARD_BUTTON_HEIGHT}
+                pointerEvents="none"
                 opacity={hasVideoUrl ? 1 : 0.4}
               />
-            </View>
+            </Pressable>
           </View>
         </View>
         <View style={styles.smallDivider} />
