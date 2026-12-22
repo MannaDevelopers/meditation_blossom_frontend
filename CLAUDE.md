@@ -87,7 +87,7 @@ src/
 |------|------|
 | `android/.../rnmodule/NativeEventModule.kt` | JS에 `MyEventModule`로 노출. `ON_SERMON_UPDATE` 이벤트 emit |
 | `android/.../rnmodule/WidgetUpdateModule.kt` | RN → Android 위젯 데이터 전달 |
-| `android/.../widget/VerseWidget{Small,Large}.kt` | Glance AppWidget 구현 |
+| `android/.../ui/widget/VerseWidget{Small,Large}.kt` | Glance AppWidget 구현 |
 | `android/.../widget/VerseWidget{Small,Large}Receiver.kt` | AppWidget receiver/provider |
 | `android/.../service/MyFirebaseMessagingService.kt` | FCM 메시지 수신/처리 |
 | `android/.../analytics/CrashlyticsHelper.kt` | Crashlytics 래퍼 (원본 스택 보존) |
@@ -140,5 +140,5 @@ App Group ID: `group.mannachurch.meditationblossom` (앱 + Widget Extension + No
 ## Environment
 
 - Node.js >= 22.11.0 (`.nvmrc` 참고), React Native 0.88.1, React 19.3
-- Android: targetSdk 35, minSdk 28, JDK 17
+- Android: targetSdk 36, minSdk 28, JDK 17
 - iOS: deployment target 16.6, Ruby 3.0+ with CocoaPods
