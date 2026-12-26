@@ -95,6 +95,11 @@
                 android:resource="@xml/verse_widget_qt_large_info" />
         </receiver>
 
+        <!-- [ISSUE-356] 앱에서 띄운 위젯 추가(requestPinAppWidget) 성공 콜백 -->
+        <receiver
+            android:name=".widget.WidgetPinResultReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.WidgetRefreshReceiver"
             android:exported="false">

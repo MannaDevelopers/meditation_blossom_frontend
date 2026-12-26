@@ -23,6 +23,7 @@ import {
 import DeviceInfo from 'react-native-device-info';
 import Svg, { Path } from 'react-native-svg';
 import SvgIcon from '../components/SvgIcon';
+import { useWidgetInstall } from '../components/WidgetInstallProvider';
 import { MainTabParamList, RootStackParamList } from '../types/navigation';
 import { compareSermon, FCM_SERMON_KEY, Sermon, WorshipType, WorshipSetting, WORSHIP_SETTINGS, USER_WORSHIP_SETTING_KEY, DEFAULT_WORSHIP_TYPE } from '../types/Sermon';
 import { FCM_QT_KEY } from '../types/QT';
@@ -52,6 +53,8 @@ const DEFAULT_TAB_OPTIONS: { name: MainTabName }[] = [
 const SettingsScreen = ({ navigation }: Props) => {
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { installedTypes, openSheet: openWidgetInstallSheet } = useWidgetInstall();
+  const hasInstalledWidget = (installedTypes?.length ?? 0) > 0;
   const [showDeveloperMenu, setShowDeveloperMenu] = useState(false);
   const [tapCount, setTapCount] = useState(0);
   const [fcmToken, setFcmToken] = useState<string | null>(null);
@@ -491,6 +494,33 @@ const SettingsScreen = ({ navigation }: Props) => {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* 위젯 설정 섹션 */}
         <Text style={styles.sectionLabel}>위젯 설정</Text>
+        {/* [ISSUE-356] 홈 화면 위젯 추가 — 첫 실행 팝업과 같은 안내 시트를 연다. 위젯이 있어도
+            다른 위젯을 더 추가할 수 있게 항상 누를 수 있다. */}
+        <TouchableOpacity
+          style={[styles.sectionCard, styles.widgetInstallRow]}
+          onPress={() => openWidgetInstallSheet('settings')}
+          accessibilityRole="button"
+          testID="settings-widget-install-row"
+        >
+          <View style={styles.widgetInstallTexts}>
+            <Text style={styles.widgetInstallTitle}>홈 화면 위젯 추가</Text>
+            <Text style={styles.widgetInstallDescription}>오늘의 말씀을 홈 화면에서 바로 봐요</Text>
+          </View>
+          {hasInstalledWidget ? (
+            <Text style={styles.widgetInstallBadge}>추가됨</Text>
+          ) : (
+            <Svg width={8} height={14} viewBox="0 0 13 22" pointerEvents="none">
+              <Path
+                d="M2 2 L10 11 L2 20"
+                stroke={colors.textMuted}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </Svg>
+          )}
+        </TouchableOpacity>
         <View style={styles.sectionCard}>
           <Text style={styles.sectionDescription}>위젯을 누르면 어디로 이동할까요?</Text>
           <View style={styles.optionRow}>
@@ -743,6 +773,30 @@ const createStyles = (colors: ThemeColors) =>
       height: 1,
       backgroundColor: colors.divider,
       marginBottom: 16,
+    },
+    widgetInstallRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingBottom: 16,
+    },
+    widgetInstallTexts: {
+      flex: 1,
+    },
+    widgetInstallTitle: {
+      color: colors.textPrimary,
+      fontSize: 16,
+      fontFamily: 'Pretendard-SemiBold',
+    },
+    widgetInstallDescription: {
+      color: colors.textMuted,
+      fontSize: 14,
+      fontFamily: 'Pretendard-Medium',
+      marginTop: 4,
+    },
+    widgetInstallBadge: {
+      color: colors.accent,
+      fontSize: 14,
+      fontFamily: 'Pretendard-SemiBold',
     },
     sectionDescription: {
       color: colors.textMuted,

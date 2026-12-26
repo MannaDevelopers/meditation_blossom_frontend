@@ -134,6 +134,9 @@ NativeModules.WidgetUpdateModule = {
   setWorshipSetting: jest.fn().mockResolvedValue(undefined),
   setYoutubeLinkEnabled: jest.fn().mockResolvedValue(undefined),
   getYoutubeLinkEnabled: jest.fn().mockResolvedValue(false),
+  isWidgetPinSupported: jest.fn().mockResolvedValue(false),
+  requestPinWidget: jest.fn().mockResolvedValue(false),
+  getInstalledWidgetTypes: jest.fn().mockResolvedValue([]),
 };
 NativeModules.MyEventModule = { getName: () => 'MyEventModule' };
 

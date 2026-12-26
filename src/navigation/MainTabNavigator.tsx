@@ -19,6 +19,7 @@ import {
 // iOS에서 react-native-tab-view/Pager.ios → src/navigation/JsPager.tsx 로 리다이렉트되어
 // RNCViewPager 네이티브 모듈 없이 탭 전환이 동작한다.
 import SvgIcon from '../components/SvgIcon';
+import WidgetInstallCard from '../components/WidgetInstallCard';
 import HomeScreen from '../screens/HomeScreen';
 import DailyMannaScreen from '../screens/DailyMannaScreen';
 import {MainTabParamList, RootStackParamList} from '../types/navigation';
@@ -150,6 +151,8 @@ const CustomTabBar = ({
         })}
       </View>
       <View style={styles.separator} />
+      {/* [ISSUE-356] 위젯이 없을 때만 보이는 안내 카드. 탭 바 아래라 두 탭 모두에 보인다. */}
+      <WidgetInstallCard />
     </View>
   );
 };

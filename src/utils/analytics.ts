@@ -53,6 +53,29 @@ export const logAnalytics = {
   worshipSettingChange: (setting: WorshipSetting) =>
     logEvent('worship_setting_change', { setting }),
 
+  // [ISSUE-356] 위젯 설치 안내 시트 표시. source = 첫 실행 팝업 / 메인 안내 카드 / 설정 항목
+  widgetGuideShown: (source: 'first_launch' | 'main_card' | 'settings') =>
+    logEvent('widget_guide_shown', { source }),
+
+  // 시트의 주 버튼. method = pin(시스템 '홈 화면에 추가' 창) | guide(추가 방법 3단계)
+  widgetGuideAddClick: (
+    source: 'first_launch' | 'main_card' | 'settings',
+    widget: string,
+    method: 'pin' | 'guide',
+  ) => logEvent('widget_guide_add_click', { source, widget, method }),
+
+  // 시트에서 '나중에 할게요' 또는 바깥을 눌러 닫음
+  widgetGuideLater: (source: 'first_launch' | 'main_card' | 'settings') =>
+    logEvent('widget_guide_later', { source }),
+
+  // 메인 안내 카드의 ✕
+  widgetGuideCardDismiss: () =>
+    logEvent('widget_guide_card_dismiss'),
+
+  // 안내 후 위젯 설치 확인 (Android 성공 콜백 / iOS 다음 실행 때 확인)
+  widgetGuideInstalled: (widget: string) =>
+    logEvent('widget_guide_installed', { widget }),
+
   // 위젯 디자인 저장 (EditScreen)
   widgetDesignSave: (source: 'sermon' | 'qt') =>
     logEvent('widget_design_save', { source }),

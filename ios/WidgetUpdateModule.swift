@@ -450,6 +450,45 @@ class WidgetUpdateModuleImpl: NSObject {
     resolve(nil)
   }
 
+  // MARK: - Widget Install Guide ([ISSUE-356])
+
+  // iOS는 앱이 위젯을 직접 추가할 수 없다. JS는 false를 보고 3단계 안내로 넘어간다.
+  @objc
+  func isWidgetPinSupported(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    resolve(false)
+  }
+
+  @objc
+  func requestPinWidget(_ widgetType: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    resolve(false)
+  }
+
+  // 홈 화면에 놓인 묵상만개 위젯의 타입 목록. JS 타입 정의는 src/types/WidgetInstall.ts.
+  // kind 문자열은 위젯 익스텐션(MeditationBlossomWidget.swift, DailyMannaWidget.swift)의 상수와 같아야 한다.
+  private static let widgetTypeByKind: [String: String] = [
+    "MeditationBlossomWidget": "sermon",
+    "DailyMannaContentWidget": "qt_content",
+    "DailyMannaMeditationWidget": "qt_meditation",
+  ]
+
+  @objc
+  func getInstalledWidgetTypes(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    WidgetCenter.shared.getCurrentConfigurations { result in
+      switch result {
+      case .success(let infos):
+        var types: [String] = []
+        for info in infos {
+          if let type = Self.widgetTypeByKind[info.kind], !types.contains(type) {
+            types.append(type)
+          }
+        }
+        resolve(types)
+      case .failure(let error):
+        reject("WIDGET_INSTALLED_ERROR", error.localizedDescription, error)
+      }
+    }
+  }
+
   // MARK: - Clear
 
   @objc

@@ -124,6 +124,26 @@ RCT_EXPORT_MODULE(WidgetUpdateModule)
   [_impl getYoutubeLinkEnabled:resolve rejecter:reject];
 }
 
+// [ISSUE-356] 위젯 설치 안내
+- (void)isWidgetPinSupported:(RCTPromiseResolveBlock)resolve
+                      reject:(RCTPromiseRejectBlock)reject
+{
+  [_impl isWidgetPinSupported:resolve rejecter:reject];
+}
+
+- (void)requestPinWidget:(NSString *)widgetType
+                 resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject
+{
+  [_impl requestPinWidget:widgetType resolver:resolve rejecter:reject];
+}
+
+- (void)getInstalledWidgetTypes:(RCTPromiseResolveBlock)resolve
+                         reject:(RCTPromiseRejectBlock)reject
+{
+  [_impl getInstalledWidgetTypes:resolve rejecter:reject];
+}
+
 - (void)reportWidgetDiagnostics:(RCTPromiseResolveBlock)resolve
                          reject:(RCTPromiseRejectBlock)reject
 {
