@@ -15,6 +15,7 @@ import EditScreen from './screens/EditScreen';
 import ImageCropScreen from './screens/ImageCropScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import ForceUpdateModal from './components/ForceUpdateModal';
+import {WidgetInstallProvider} from './components/WidgetInstallProvider';
 import {
   DarkTheme,
   DefaultTheme,
@@ -169,10 +170,13 @@ function App(): React.JSX.Element {
           barStyle={colors.statusBarStyle}
           backgroundColor={colors.surface}
         />
-        <RootStack
-          navigationTheme={navigationTheme}
-          initialTabName={initialTabName}
-        />
+        {/* [ISSUE-356] 위젯 설치 안내. 강제 업데이트 창이 떠 있으면 첫 실행 팝업을 띄우지 않는다. */}
+        <WidgetInstallProvider enabled={!needsUpdate}>
+          <RootStack
+            navigationTheme={navigationTheme}
+            initialTabName={initialTabName}
+          />
+        </WidgetInstallProvider>
         {needsUpdate && showFallbackModal && config && (
           <ForceUpdateModal
             visible

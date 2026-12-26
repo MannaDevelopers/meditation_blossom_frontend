@@ -72,6 +72,7 @@ src/
 │   └── navigation.ts          # RootStackParamList
 ├── components/
 │   ├── WidgetPreview.tsx      # 설교 텍스트 파싱 + 미리보기 렌더링
+│   ├── WidgetInstallProvider.tsx # 위젯 설치 안내(첫 실행 팝업·메인 카드·설정 항목 공용 시트, 노출 규칙은 utils/widgetInstallPrompt.ts)
 │   └── SvgIcon.tsx            # SVG 아이콘 (assets/icons/index.ts에 등록)
 ├── utils/
 │   ├── logger.ts              # 로깅 (dev: console, prod: Crashlytics)
@@ -89,6 +90,7 @@ src/
 | `android/.../rnmodule/WidgetUpdateModule.kt` | RN → Android 위젯 데이터 전달 |
 | `android/.../ui/widget/VerseWidget{Small,Large}.kt` | Glance AppWidget 구현 |
 | `android/.../widget/VerseWidget{Small,Large}Receiver.kt` | AppWidget receiver/provider |
+| `android/.../widget/WidgetPinHelper.kt` | 앱에서 위젯 추가(`requestPinAppWidget`)·설치 여부 확인. 성공 콜백은 `WidgetPinResultReceiver` → JS `ON_WIDGET_PINNED` |
 | `android/.../service/MyFirebaseMessagingService.kt` | FCM 메시지 수신/처리 |
 | `android/.../analytics/CrashlyticsHelper.kt` | Crashlytics 래퍼 (원본 스택 보존) |
 

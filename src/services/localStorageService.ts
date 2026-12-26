@@ -3,6 +3,8 @@ import logger from '../utils/logger';
 
 export const LOCAL_STORAGE_KEYS = {
   DEFAULT_MAIN_TAB: 'default_main_tab',
+  // [ISSUE-356] 위젯 설치 안내 팝업/카드 노출 상태
+  WIDGET_INSTALL_PROMPT: 'widget_install_prompt',
 } as const;
 type LocalStorageKeys = typeof LOCAL_STORAGE_KEYS;
 type LocalStorageKey = LocalStorageKeys[keyof LocalStorageKeys];
@@ -10,6 +12,12 @@ type LocalStorageKey = LocalStorageKeys[keyof LocalStorageKeys];
 export interface StorageData extends Record<LocalStorageKey, unknown> {
   DEFAULT_MAIN_TAB: {
     name: '주일 말씀' | '매일 만나';
+  };
+  WIDGET_INSTALL_PROMPT: {
+    promptShown: boolean;
+    cardDismissCount: number;
+    cardLastDismissedAt: number | null;
+    everInstalled: boolean;
   };
 }
 
