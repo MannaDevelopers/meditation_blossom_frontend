@@ -362,4 +362,33 @@ describe('SettingsScreen', () => {
       });
     });
   });
+
+  // [ISSUE-356]
+  describe('홈 화면 위젯 추가 항목', () => {
+    it('설정 맨 위에 있고, 누르면 위젯 설치 안내 시트를 연다', async () => {
+      const openSheet = jest.fn();
+      const spy = jest
+        .spyOn(require('../src/components/WidgetInstallProvider'), 'useWidgetInstall')
+        .mockReturnValue({ installedTypes: [], showMainCard: false, openSheet, dismissMainCard: jest.fn() });
+      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+
+      const { getByText, getByTestId, queryByText } = render(<SettingsScreen navigation={mockNavigation} route={{} as any} />);
+      expect(getByText('홈 화면 위젯 추가')).toBeTruthy();
+      expect(queryByText('추가됨')).toBeNull();
+      fireEvent.press(getByTestId('settings-widget-install-row'));
+      expect(openSheet).toHaveBeenCalledWith('settings');
+      spy.mockRestore();
+    });
+
+    it('위젯이 있으면 추가됨으로 보인다', async () => {
+      const spy = jest
+        .spyOn(require('../src/components/WidgetInstallProvider'), 'useWidgetInstall')
+        .mockReturnValue({ installedTypes: ['qt_small'], showMainCard: false, openSheet: jest.fn(), dismissMainCard: jest.fn() });
+      (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+
+      const { getByText } = render(<SettingsScreen navigation={mockNavigation} route={{} as any} />);
+      expect(getByText('추가됨')).toBeTruthy();
+      spy.mockRestore();
+    });
+  });
 });
