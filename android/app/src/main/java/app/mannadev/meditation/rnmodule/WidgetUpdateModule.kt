@@ -12,9 +12,14 @@ import app.mannadev.meditation.dto.QtDto
 import app.mannadev.meditation.dto.SermonDto
 import app.mannadev.meditation.dto.WidgetDesignDto
 import app.mannadev.meditation.specs.NativeWidgetUpdateModuleSpec
+import app.mannadev.meditation.widget.WidgetPinHelper
+import app.mannadev.meditation.widget.WidgetPinResultReceiver
 import app.mannadev.meditation.widget.diagnostics.WidgetDiagnostics
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.common.LifecycleState
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -41,6 +46,8 @@ class WidgetUpdateModule(reactContext: ReactApplicationContext) :
         }
 
         const val NAME = "WidgetUpdateModule"
+        // [ISSUE-356] 위젯 추가 성공 콜백을 JS에 알리는 이벤트. JS: src/components/WidgetInstallProvider.tsx
+        const val EVENT_WIDGET_PINNED = "ON_WIDGET_PINNED"
         private const val TAG = "WidgetUpdateModule"
         private val log = Timber.tag(TAG)
     }
@@ -55,10 +62,12 @@ class WidgetUpdateModule(reactContext: ReactApplicationContext) :
     override fun initialize() {
         super.initialize()
         moduleScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        WidgetPinResultReceiver.listener = { type -> emitWidgetPinned(type) }
     }
 
     override fun invalidate() {
         super.invalidate()
+        WidgetPinResultReceiver.listener = null
         if (::moduleScope.isInitialized) {
             moduleScope.cancel()
         }
@@ -358,4 +367,48 @@ class WidgetUpdateModule(reactContext: ReactApplicationContext) :
         }
     }
 
+    // [ISSUE-356] 위젯 설치 안내 ------------------------------------------------------------
+
+    override fun isWidgetPinSupported(promise: Promise) {
+        runCatching { WidgetPinHelper.isPinSupported(reactApplicationContext) }
+            .onSuccess { promise.resolve(it) }
+            .onFailure { e ->
+                CrashlyticsHelper.recordException(e, "Error checking widget pin support", tag = TAG)
+                promise.resolve(false)
+            }
+    }
+
+    override fun requestPinWidget(widgetType: String, promise: Promise) {
+        runCatching { WidgetPinHelper.requestPin(reactApplicationContext, widgetType) }
+            .onSuccess { promise.resolve(it) }
+            .onFailure { e ->
+                CrashlyticsHelper.recordException(e, "Error requesting widget pin: $widgetType", tag = TAG)
+                promise.reject("WIDGET_PIN_ERROR", e.message, e)
+            }
+    }
+
+    override fun getInstalledWidgetTypes(promise: Promise) {
+        runCatching { WidgetPinHelper.installedTypes(reactApplicationContext) }
+            .onSuccess { types ->
+                val array = Arguments.createArray()
+                types.forEach { array.pushString(it) }
+                promise.resolve(array)
+            }
+            .onFailure { e ->
+                CrashlyticsHelper.recordException(e, "Error reading installed widgets", tag = TAG)
+                promise.reject("WIDGET_INSTALLED_ERROR", e.message, e)
+            }
+    }
+
+    private fun emitWidgetPinned(widgetType: String) {
+        if (reactApplicationContext.lifecycleState == LifecycleState.BEFORE_CREATE) return
+        runCatching {
+            val params = Arguments.createMap().apply { putString("widgetType", widgetType) }
+            reactApplicationContext
+                .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                .emit(EVENT_WIDGET_PINNED, params)
+        }.onFailure { e ->
+            CrashlyticsHelper.recordException(e, "Failed to emit $EVENT_WIDGET_PINNED", tag = TAG)
+        }
+    }
 }

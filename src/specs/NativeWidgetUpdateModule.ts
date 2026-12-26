@@ -33,6 +33,15 @@ export interface Spec extends TurboModule {
   // WIDGET_DIAGNOSTICS_CLIPBOARD_ERROR, 이미 전송 중이면 WIDGET_DIAGNOSTICS_IN_FLIGHT로 reject한다.
   // Android 전용. iOS는 false를 resolve한다.
   reportWidgetDiagnostics(): Promise<boolean>;
+
+  // [ISSUE-356] 위젯 설치 안내.
+  // 런처가 앱의 위젯 추가 요청(requestPinAppWidget)을 지원하는지. iOS는 항상 false.
+  isWidgetPinSupported(): Promise<boolean>;
+  // 시스템 '홈 화면에 추가' 창을 띄운다. 창이 떴으면 true. 사용자가 '추가'를 누르면 Android가
+  // 'ON_WIDGET_PINNED' 이벤트({ widgetType })를 보낸다. iOS는 항상 false.
+  requestPinWidget(widgetType: string): Promise<boolean>;
+  // 홈 화면에 놓인 묵상만개 위젯 타입 목록. 타입 정의는 src/types/WidgetInstall.ts.
+  getInstalledWidgetTypes(): Promise<string[]>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('WidgetUpdateModule');
