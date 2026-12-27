@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef } from 'react';
 import { Animated, Platform, StyleSheet, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { ThemeColors } from '../theme/colors';
 
@@ -22,8 +22,11 @@ const CopyToast = ({ message }: Props) => {
   const styles = useMemo(() => createStyles(colors), [colors]);
   // 묵상 시트·FAB와 같은 이유로 Android에서만 시스템 내비게이션 바 위로 올린다([#283],
   // MeditationNoteSheet.tsx의 navBarInset 주석 참고).
-  const insets = useSafeAreaInsets();
-  const navBarInset = Platform.OS === 'android' ? insets.bottom : 0;
+  // useSafeAreaInsets()는 SafeAreaProvider 밖에서 throw한다. 이 토스트는 화면 안(내비게이션이
+  // 만든 SafeAreaProvider 안)뿐 아니라 NavigationContainer 바깥의 WidgetInstallProvider에서도
+  // 그려지므로([ISSUE-356] 1.3.2 실행 직후 종료), Provider가 없으면 inset 0으로 둔다.
+  const insets = useContext(SafeAreaInsetsContext);
+  const navBarInset = Platform.OS === 'android' ? insets?.bottom ?? 0 : 0;
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
