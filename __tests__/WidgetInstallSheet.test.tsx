@@ -41,7 +41,7 @@ describe('WidgetInstallSheet [ISSUE-356]', () => {
 
   it('3단계 안내 문구에 고른 위젯 이름이 들어간다', () => {
     expect(buildGuideSteps('ios', '매일만나 말씀')[2]).toContain("'매일만나 말씀'");
-    expect(buildGuideSteps('android', '매일 만나 (카드)')).toHaveLength(3);
+    expect(buildGuideSteps('android', '매일 만나 (카드형)')).toHaveLength(3);
   });
 
   it('Android(고정 지원): 위젯 추가하기를 누르면 고른 위젯으로 시스템 창을 요청하고 시트는 그대로 둔다', async () => {

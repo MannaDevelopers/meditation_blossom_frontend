@@ -21,6 +21,7 @@ import WidgetUpdateModule from '../types/WidgetUpdateModule';
 import { logAnalytics } from '../utils/analytics';
 import logger from '../utils/logger';
 import WidgetGuideIllustration from './WidgetGuideIllustration';
+import WidgetInstallPreview from './WidgetInstallPreview';
 import type { WidgetInstallSource } from './WidgetInstallProvider';
 
 // [ISSUE-356] 위젯 설치 안내 시트. 첫 실행 팝업과 다시 보기 버튼이 모두 이 시트를 연다.
@@ -174,7 +175,9 @@ const WidgetInstallSheet = ({ visible, source, pinSupported, onLater, onClose }:
                         accessibilityRole="button"
                         accessibilityLabel={`${option.name} 위젯`}
                       >
-                        <WidgetPreviewCard option={option} styles={styles} />
+                        <View style={styles.previewPanel}>
+                          <WidgetInstallPreview type={option.type} />
+                        </View>
                       </Pressable>
                     ))}
                   </ScrollView>
@@ -290,30 +293,6 @@ const Dots = ({
   </View>
 );
 
-// 위젯 미리보기는 실제 위젯 모양을 단순하게 흉내 낸 카드다. 시스템 '홈 화면에 추가' 창에는
-// 각 위젯의 previewLayout이 그대로 보인다.
-const WidgetPreviewCard = ({
-  option,
-  styles,
-}: {
-  option: WidgetInstallOption;
-  styles: ReturnType<typeof createStyles>;
-}) => {
-  const label = option.source === 'qt' ? '매일 만나' : '주일 말씀';
-  const isBanner = option.shape === 'banner';
-  return (
-    <View style={[styles.preview, isBanner ? styles.previewBanner : styles.previewCard]}>
-      <Text style={styles.previewLabel}>묵상만개 · {label}</Text>
-      <View style={[styles.previewLine, styles.previewLineTitle]} />
-      <View style={styles.previewLine} />
-      <View style={[styles.previewLine, styles.previewLineShort]} />
-      {option.type === 'qt_meditation' && (
-        <View style={[styles.previewLine, styles.previewLineQuestion]} />
-      )}
-    </View>
-  );
-};
-
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     overlay: {
@@ -358,45 +337,14 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    preview: {
-      backgroundColor: colors.infoPanelBlue,
+    // 시스템 '홈 화면에 추가' 창처럼 위젯을 옅은 판 위에 올려 흰 위젯도 시트 배경과 구분되게 한다.
+    previewPanel: {
+      width: '100%',
+      height: '100%',
       borderRadius: 20,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: colors.divider,
-    },
-    previewCard: {
-      width: 170,
-      height: 170,
-    },
-    previewBanner: {
-      width: 280,
-      height: 130,
-    },
-    previewLabel: {
-      color: colors.accent,
-      fontSize: 12,
-      fontFamily: 'Pretendard-SemiBold',
-      marginBottom: 12,
-    },
-    previewLine: {
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: colors.divider,
-      marginBottom: 8,
-    },
-    previewLineTitle: {
-      width: '70%',
-      height: 10,
-      backgroundColor: colors.textMuted,
-    },
-    previewLineShort: {
-      width: '55%',
-    },
-    previewLineQuestion: {
-      width: '80%',
-      marginTop: 6,
-      backgroundColor: colors.accent,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     dots: {
       flexDirection: 'row',
