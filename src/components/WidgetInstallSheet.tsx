@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { ThemeColors } from '../theme/colors';
 import { getWidgetInstallOptions, WidgetInstallOption } from '../types/WidgetInstall';
@@ -61,7 +61,6 @@ type Mode = 'choose' | 'guide';
 const WidgetInstallSheet = ({ visible, source, pinSupported, onLater, onClose }: Props) => {
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const insets = useSafeAreaInsets();
   const options = useMemo(() => getWidgetInstallOptions(Platform.OS), []);
   const [mode, setMode] = useState<Mode>('choose');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -140,6 +139,9 @@ const WidgetInstallSheet = ({ visible, source, pinSupported, onLater, onClose }:
       statusBarTranslucent
       onRequestClose={handleRequestClose}
     >
+      {/* 이 시트는 NavigationContainer 바깥(App의 WidgetInstallProvider)에서 그려져 내비게이션이
+          만든 SafeAreaProvider가 없다. Modal은 별도 창이라 여기서 자기 Provider를 둔다. */}
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <View style={styles.overlay}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -147,7 +149,7 @@ const WidgetInstallSheet = ({ visible, source, pinSupported, onLater, onClose }:
           accessibilityLabel="닫기"
           testID="widget-install-backdrop"
         />
-        <View style={[styles.sheet, { paddingBottom: 20 + insets.bottom }]}>
+        <SheetBody style={styles.sheet}>
           <View style={styles.handle} />
 
           {mode === 'choose' ? (
@@ -251,10 +253,18 @@ const WidgetInstallSheet = ({ visible, source, pinSupported, onLater, onClose }:
               )}
             </>
           )}
-        </View>
+        </SheetBody>
       </View>
+      </SafeAreaProvider>
     </Modal>
   );
+};
+
+// 하단 inset(홈 인디케이터, Android 내비 바)만큼 시트 아래 여백을 더한다.
+// 위의 SafeAreaProvider 안에서만 쓴다.
+const SheetBody = ({ style, children }: { style: object; children: React.ReactNode }) => {
+  const insets = useSafeAreaInsets();
+  return <View style={[style, { paddingBottom: 20 + insets.bottom }]}>{children}</View>;
 };
 
 const Dots = ({
