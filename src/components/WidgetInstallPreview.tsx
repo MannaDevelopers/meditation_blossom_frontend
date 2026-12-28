@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { WidgetInstallType } from '../types/WidgetInstall';
 
@@ -31,25 +31,40 @@ const ANDROID_GRADIENT = ['#FFE094', '#99E6FF'];
 const IOS_GRADIENT = ['#FFDC96', '#EDFFB0', '#9BE3FB'];
 
 // 홈 화면 셀 크기를 대략 맞춘 미리보기 크기. 카드형 3x2, 배너형 4x2.
-export const ANDROID_CARD_SIZE = { width: 196, height: 150 };
+// 카드형은 시스템 '홈 화면에 추가' 창의 미리보기 비율(가로:세로 약 1.15:1)에 맞춘다.
+export const ANDROID_CARD_SIZE = { width: 196, height: 172 };
 export const ANDROID_BANNER_SIZE = { width: 272, height: 150 };
 // iOS systemMedium(364x170)을 같은 비율로 줄인 크기
 const IOS_SCALE = 0.8;
 export const IOS_MEDIUM_SIZE = { width: Math.round(364 * IOS_SCALE), height: Math.round(170 * IOS_SCALE) };
 const s = (n: number) => Math.round(n * IOS_SCALE * 10) / 10;
 
-const Gradient = ({ id, colors, radius }: { id: string; colors: string[]; radius: number }) => (
-  <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-    <Defs>
-      <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-        {colors.map((color, i) => (
-          <Stop key={color} offset={colors.length === 1 ? 0 : i / (colors.length - 1)} stopColor={color} />
-        ))}
-      </LinearGradient>
-    </Defs>
-    <Rect x="0" y="0" width="100%" height="100%" rx={radius} ry={radius} fill={`url(#${id})`} />
-  </Svg>
-);
+// 그라데이션 배경. Svg에 '100%' 크기를 주면 Android에서 부모보다 작게 그려지는 경우가 있어
+// ([ISSUE-359] 1.3.4 실기기: 카드형 그라데이션 상자가 안쪽 상자보다 좁고 짧게 그려짐),
+// 부모 크기를 onLayout으로 재서 숫자로 넘긴다.
+const Gradient = ({ id, colors, radius }: { id: string; colors: string[]; radius: number }) => {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (!size || size.width !== width || size.height !== height) setSize({ width, height });
+  };
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none" testID={`gradient-${id}`}>
+      {size && size.width > 0 && size.height > 0 ? (
+        <Svg width={size.width} height={size.height}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+              {colors.map((color, i) => (
+                <Stop key={color} offset={colors.length === 1 ? 0 : i / (colors.length - 1)} stopColor={color} />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={size.width} height={size.height} rx={radius} ry={radius} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
+    </View>
+  );
+};
 
 // verse_widget_small_preview.xml / verse_widget_qt_small_preview.xml: 흰 배경, 제목, 아래 그라데이션 상자
 const AndroidCard = ({ source }: { source: 'sermon' | 'qt' }) => (
@@ -70,7 +85,8 @@ const AndroidCard = ({ source }: { source: 'sermon' | 'qt' }) => (
         </>
       ) : (
         <>
-          <Text style={styles.body14} numberOfLines={3}>
+          {/* verse_widget_small_preview.xml처럼 본문이 남는 높이를 차지하고, 장절은 아래에 항상 보이게 한다. */}
+          <Text style={[styles.body14, styles.fill]} numberOfLines={3}>
             {PREVIEW_TEXT.sermonVerses}
           </Text>
           <Text style={[styles.small11, styles.gap8]}>{PREVIEW_TEXT.sermonBooks}</Text>
@@ -227,6 +243,10 @@ const styles = StyleSheet.create({
     color: TEXT,
     fontSize: 13,
     lineHeight: 18,
+  },
+  fill: {
+    flex: 1,
+    overflow: 'hidden',
   },
   gap4: {
     marginTop: 4,
